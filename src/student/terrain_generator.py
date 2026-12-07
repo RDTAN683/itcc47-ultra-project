@@ -30,9 +30,12 @@ class TerrainGenerator:
         for attempt in range(spec.max_attempts):
             count = spec.max_open_tiles
             if spec.topology is TerrainTopology.STRAIGHT_PATH:
-                count = min(count, max(spec.rows, spec.columns))
-                if count < max(2, spec.min_open_tiles):
+                longest = min(count, max(spec.rows, spec.columns))
+                shortest = max(2, spec.min_open_tiles)
+                if longest < shortest:
                     break
+                # Consecutive seeds try different lengths when level generation retries.
+                count = shortest + seed % (longest - shortest + 1)
                 horizontal = spec.columns >= count
                 if spec.rows >= count and horizontal:
                     horizontal = random.choice((True, False))

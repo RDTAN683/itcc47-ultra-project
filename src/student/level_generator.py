@@ -1,4 +1,6 @@
 """Assemble a level, checking the original request before returning it."""
+from collections import Counter
+from heapq import heappop, heappush
 from random import Random
 
 from src.api import (GenerationFailure, LevelDefinition, LevelSpecification,
@@ -8,6 +10,53 @@ from src.student.artifact import Artifact
 from src.student.character import Character
 from src.student.enemy import Enemy
 from src.student.geometry import alternate_path, distances, floor_graph
+
+
+def _pick_endpoints(graph, spec, random):
+    topology = spec.terrain_spec.topology
+    max_moves = min(spec.max_route_moves, spec.max_turns - 1)
+    if topology is TerrainTopology.BRANCHING_TREE:
+        # Prefer leaves for the branching examples, but allow other pairs when needed.
+        leaf_preferences = (True, False)
+    else:
+        leaf_preferences = (topology in (TerrainTopology.STRAIGHT_PATH, TerrainTopology.BENT_PATH),)
+
+    for leaves_only in leaf_preferences:
+        endpoints = [p for p, edges in graph.items() if not leaves_only or len(edges) == 1]
+        random.shuffle(endpoints)
+        for start in endpoints:
+            lengths = distances(graph, start)
+            for end in endpoints:
+                if start == end:
+                    continue
+                moves = lengths[end]
+                if not spec.min_route_moves <= moves <= max_moves:
+                    continue
+                if spec.require_alternate_path and not alternate_path(graph, start, end):
+                    continue
+                return start, end
+    return None
+
+
+def _fits_turn_limit(graph, start, end, enemies, max_turns):
+    # Each enemy on a route tile takes one adjacent ENGAGE before moving onto it.
+    # A minimum-turn route can be simple, so each tile is charged at most once.
+    enemy_counts = Counter(enemy.position for enemy in enemies)
+    best = {start: 0}
+    pending = [(0, start)]
+    while pending:
+        turns, position = heappop(pending)
+        if turns != best[position]:
+            continue
+        if position == end:
+            return True
+        for other in graph[position]:
+            arrival = turns + 1 + enemy_counts[other]
+            # Leave one turn to issue EXIT after arriving.
+            if arrival < best.get(other, max_turns):
+                best[other] = arrival
+                heappush(pending, (arrival, other))
+    return False
 
 
 class LevelGenerator:
@@ -37,29 +86,7 @@ class LevelGenerator:
                 continue
             if sum(len(edges) == 1 for edges in graph.values()) > spec.max_dead_end_tiles:
                 continue
-            endpoints = list(graph)
-            if spec.terrain_spec.topology in (TerrainTopology.STRAIGHT_PATH,
-                                               TerrainTopology.BENT_PATH,
-                                               TerrainTopology.BRANCHING_TREE):
-                endpoints = [p for p in endpoints if len(graph[p]) == 1]
-            random.shuffle(endpoints)
-            pair = None
-            for start in endpoints:
-                lengths = distances(graph, start)
-                for end in endpoints:
-                    if start == end:
-                        continue
-                    moves = lengths[end]
-                    if not spec.min_route_moves <= moves <= spec.max_route_moves:
-                        continue
-                    if moves + 1 > spec.max_turns:
-                        continue
-                    if spec.require_alternate_path and not alternate_path(graph, start, end):
-                        continue
-                    pair = start, end
-                    break
-                if pair is not None:
-                    break
+            pair = _pick_endpoints(graph, spec, random)
             if pair is None:
                 continue
             start, end = pair
@@ -90,9 +117,7 @@ class LevelGenerator:
                     available.remove(position)
                 value = random.randint(spec.artifact_value_min, spec.artifact_value_max)
                 artifacts.append(to_artifact_definition(Artifact(f"artifact-{index}", position, value)))
-            # A conservative completion allowance includes every static enemy.
-            # It guarantees enough actions without claiming an optimal route.
-            if distances(graph, start)[end] + len(enemies) + 1 > spec.max_turns:
+            if enemies and not _fits_turn_limit(graph, start, end, enemies, spec.max_turns):
                 continue
             return LevelDefinition(level_id=spec.level_id, profile_id=spec.profile_id, seed=seed,
                 terrain=terrain, start=start, exit=end,

@@ -20,9 +20,6 @@ class AgentController:
     def choose_action(self, state: WorldSnapshot, agent_id: str) -> WorldAction:
         if agent_id != state.agent_id:
             raise ValueError("The controller was asked to control a different agent")
-        if (state.agent_position == state.exit_position
-                and WorldActionType.EXIT in state.allowed_actions):
-            return WorldAction(WorldActionType.EXIT)
         if (not state.level.patrols
                 and all(a.artifact_id in state.collected_artifact_ids for a in state.level.artifacts)
                 and all(e.enemy_id in state.defeated_enemy_ids for e in state.level.enemies)):
@@ -46,7 +43,7 @@ class AgentController:
             position, first, moves = pending.popleft()
             if position == state.exit_position:
                 if WorldActionType.EXIT in state.allowed_actions and moves + 1 <= remaining:
-                    return first
+                    return first or WorldAction(WorldActionType.EXIT)
                 break
             for other in graph[position]:
                 kind = MOVES[(other.row - position.row, other.column - position.column)]
@@ -112,8 +109,7 @@ class AgentController:
                 if best_finish is None or finish > best_finish:
                     best_finish = finish
                     chosen = first or WorldAction(WorldActionType.EXIT)
-                # EXIT immediately on arrival, consistently with choose_action.
-                continue
+                # Moving off the exit can still lead to a better-scoring finish.
             if elapsed + 1 >= remaining:
                 continue
             occupied = self._patrol_positions(state, elapsed) if timed else set()
