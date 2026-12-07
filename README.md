@@ -2,6 +2,13 @@
 
 This is our BSIT-2Dx final project. The explorer plans a route to the exit and collects artifacts when they improve the final score. Our team is listed in [GROUP.txt](GROUP.txt).
 
+BSIT-2Dx - Group E
+- Benito, Lee
+- Gumapac, Jeliane
+- Naparan, Kopi
+- Tan, Rodge
+- Uayan, Jethro
+
 ## Run on Windows x64
 
 1. Clone or download the full repo to a short, writable path such as `C:\Projects\itcc47-ultra-project`.
