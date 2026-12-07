@@ -9,3 +9,9 @@ This is our BSIT-2Dx final project. The explorer plans a route to the exit and c
 3. Double-click `run-adventure.cmd`. The first run sets up the workbench. Choose a scenario and click **Run solution**.
 
 Make changes in `src/student` in the repo. Run the launcher again to copy those changes into the local workbench.
+
+If setup was interrupted, run the launcher again to retry. To check the six project components from PowerShell without opening the game, run this from the repo folder after extracting the ZIP:
+
+```powershell
+.\run-adventure.cmd --check
+```
