@@ -1,4 +1,11 @@
 /.workbench/
+/.setup/
+/.venv/
+/practice/
 *.zip
 __pycache__/
 *.pyc
+
+# Setup verifies every supplied runtime file, including its bundled caches.
+!/.setup-payload/
+!/.setup-payload/**

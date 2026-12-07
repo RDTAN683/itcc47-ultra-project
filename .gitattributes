@@ -1,0 +1,2 @@
+# Keep the bundled files byte-for-byte so Windows setup can verify them.
+* -text

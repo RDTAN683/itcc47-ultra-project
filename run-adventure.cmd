@@ -1,9 +1,11 @@
 @echo off
 setlocal DisableDelayedExpansion
+set "WORKBENCH=%~dp0."
+if exist "%WORKBENCH%\SETUP.cmd" if exist "%WORKBENCH%\.setup-payload\python\python.exe" goto ready
+
 set "WORKBENCH=%~dp0.workbench"
-set "BUNDLED_PYTHON=%WORKBENCH%\.setup-payload\python\python.exe"
 if not exist "%WORKBENCH%\SETUP.cmd" goto missing
-if not exist "%BUNDLED_PYTHON%" goto missing
+if not exist "%WORKBENCH%\.setup-payload\python\python.exe" goto missing
 
 robocopy "%~dp0src\student" "%WORKBENCH%\src\student" *.py /S /NFL /NDL /NJH /NJS /NP
 if errorlevel 8 (
@@ -12,13 +14,15 @@ if errorlevel 8 (
     exit /b 1
 )
 
+:ready
+set "BUNDLED_PYTHON=%WORKBENCH%\.setup-payload\python\python.exe"
 if /I "%~1"=="--check" goto check
 if not exist "%WORKBENCH%\.venv\Scripts\python.exe" goto setup
 if not exist "%WORKBENCH%\.setup\environment-ready.json" goto setup
 goto launch
 
 :missing
-echo Extract the complete Adventure-Student.zip into the .workbench folder first.
+echo Clone or download the full repository so the supplied Windows runtime is included.
 if /I not "%~1"=="--check" pause
 exit /b 1
 
