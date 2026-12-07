@@ -1,0 +1,4 @@
+/.workbench/
+*.zip
+__pycache__/
+*.pyc
